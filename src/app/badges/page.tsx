@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Badge } from '@/types';
 import { badgesService } from '@/services/badges-service';
 
@@ -9,13 +9,34 @@ export default function BadgesPage() {
   const [lockedBadges, setLockedBadges] = useState<Badge[]>([]);
   const [progress, setProgress] = useState({ unlocked: 0, total: 0 });
 
-  useEffect(() => {
+  const loadBadges = useCallback(() => {
     const unlocked = badgesService.getUnlockedBadges();
     const locked = badgesService.getLockedBadges();
     setUnlockedBadges(unlocked);
     setLockedBadges(locked);
     setProgress(badgesService.getProgress());
   }, []);
+
+  useEffect(() => {
+    loadBadges();
+
+    // Reload when page gains focus (badges may have been unlocked)
+    const handleFocus = () => loadBadges();
+    window.addEventListener('focus', handleFocus);
+
+    // Reload on storage changes from other tabs
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === 'music-gamification-user-data') {
+        loadBadges();
+      }
+    };
+    window.addEventListener('storage', handleStorage);
+
+    return () => {
+      window.removeEventListener('focus', handleFocus);
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, [loadBadges]);
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-yellow-50 via-white to-amber-50 pb-24">

@@ -8,11 +8,14 @@ import { RHYTHM_NOTES } from '@/lib/rhythm-data';
 import { FlashcardDeckType } from '@/types';
 import { NOTE_IDS, getNoteFromId } from '@/lib/music-theory';
 import { getStorage } from '@/services/storage';
+import { badgesService } from '@/services/badges-service';
 import { shuffle } from '@/lib/utils';
+import { useToast } from '@/contexts/ToastContext';
 
 type DeckType = 'rhythm' | 'notes' | null;
 
 export default function FlashcardsPage() {
+  const toast = useToast();
   const [selectedDeck, setSelectedDeck] = useState<DeckType>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [knownCards, setKnownCards] = useState<Set<string>>(new Set());
@@ -154,16 +157,9 @@ export default function FlashcardsPage() {
 
       // Check collector badge
       if (newKnown.size >= 10) {
-        const badge = storage.getBadges();
-        if (!badge.find(b => b.id === 'colecionador_flashcards')) {
-          storage.addBadge({
-            id: 'colecionador_flashcards',
-            name: 'Colecionador de Flashcards',
-            description: 'Marcou 10 flashcards como "Já sei"!',
-            icon: '🃏',
-            unlockedAt: Date.now(),
-          });
-          alert('🏅 Nova medalha: Colecionador de Flashcards!');
+        const badge = badgesService.unlockBadge('colecionador_flashcards');
+        if (badge) {
+          toast.showToast(`Nova medalha: ${badge.icon} ${badge.name}!`, 'badge');
         }
       }
     }

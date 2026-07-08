@@ -9,9 +9,12 @@ import { generateRandomNote, normalizeNoteInput, formatNotes } from '@/lib/music
 import { getStorage } from '@/services/storage';
 import { xpService } from '@/services/xp-service';
 import { statsService } from '@/services/stats-service';
+import { badgesService } from '@/services/badges-service';
 import { audioService } from '@/services/audio-service';
+import { useToast } from '@/contexts/ToastContext';
 
 export default function TrainingPage() {
+  const toast = useToast();
   const [currentNote, setCurrentNote] = useState<Note | null>(null);
   const [inputValue, setInputValue] = useState('');
   const [feedback, setFeedback] = useState<'correct' | 'wrong' | null>(null);
@@ -93,12 +96,16 @@ export default function TrainingPage() {
 
       statsService.recordResult(result);
 
-      // Check for level up
+      // Unlock and notify for new badges
       if (newBadges.length > 0) {
-        audioService.playLevelUp();
-        setTimeout(() => {
-          alert(`🏅 Novas medalhas: ${newBadges.join(', ')}!`);
-        }, 500);
+        const unlocked = badgesService.checkAndUnlockBadges(newBadges);
+        if (unlocked.length > 0) {
+          audioService.playLevelUp();
+          setTimeout(() => {
+            const names = unlocked.map(b => `${b.icon} ${b.name}`).join(' e ');
+            toast.showToast(`Nova medalha: ${names}!`, 'badge');
+          }, 500);
+        }
       }
 
       // Auto-advance after delay

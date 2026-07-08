@@ -14,10 +14,13 @@ import {
 import { getStorage } from '@/services/storage';
 import { xpService } from '@/services/xp-service';
 import { statsService } from '@/services/stats-service';
+import { badgesService } from '@/services/badges-service';
 import { audioService } from '@/services/audio-service';
 import { timeLimitForLevel } from '@/lib/utils';
+import { useToast } from '@/contexts/ToastContext';
 
 export default function SpeedGamePage() {
+  const toast = useToast();
   const [notes, setNotes] = useState<Note[]>([]);
   const [level, setLevel] = useState(1);
   const [inputValue, setInputValue] = useState('');
@@ -232,6 +235,15 @@ export default function SpeedGamePage() {
         setUserXP(storage.getXP());
       }
 
+      // Unlock and notify for new badges
+      if (newBadges.length > 0) {
+        const unlocked = badgesService.checkAndUnlockBadges(newBadges);
+        if (unlocked.length > 0) {
+          const names = unlocked.map(b => `${b.icon} ${b.name}`).join(' e ');
+          setTimeout(() => toast.showToast(`Nova medalha: ${names}!`, 'badge'), 600);
+        }
+      }
+
       // Check for level up (10 consecutive correct)
       if (newLevelStreak >= 10 && currentLevel < 10) {
         const newLevel = currentLevel + 1;
@@ -240,18 +252,10 @@ export default function SpeedGamePage() {
         audioService.playLevelUp();
         setShowParticles(true);
 
-        // Check for master badge
-        if (newLevel >= 10 && storage) {
-          if (!storage.hasBadge('mestre_clave_sol')) {
-            storage.addBadge({
-              id: 'mestre_clave_sol',
-              name: 'Mestre da Clave de Sol',
-              description: 'Alcançou o nível 10! Domina a Clave de Sol.',
-              icon: '🎼',
-              unlockedAt: Date.now(),
-            });
-            setTimeout(() => alert('🏅 NOVA MEDALHA: Mestre da Clave de Sol!'), 600);
-          }
+        // Check for master badge via badgesService
+        const masterBadge = badgesService.unlockBadge('mestre_clave_sol');
+        if (masterBadge) {
+          setTimeout(() => toast.showToast(`Nova medalha: ${masterBadge.icon} ${masterBadge.name}!`, 'badge'), 800);
         }
 
         setTimeout(() => {
