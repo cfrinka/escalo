@@ -1,0 +1,60 @@
+import { RhythmNote } from '@/types';
+
+export const RHYTHM_NOTES: RhythmNote[] = [
+  {
+    id: 'semibreve',
+    namePT: 'Semibreve',
+    nameEN: 'Whole Note',
+    beats: 4,
+    description: 'Vale 4 tempos. É a figura mais longa.',
+    symbol: 'semibreve',
+  },
+  {
+    id: 'minima',
+    namePT: 'Mínima',
+    nameEN: 'Half Note',
+    beats: 2,
+    description: 'Vale 2 tempos. Metade de uma semibreve.',
+    symbol: 'minima',
+  },
+  {
+    id: 'seminima',
+    namePT: 'Semínima',
+    nameEN: 'Quarter Note',
+    beats: 1,
+    description: 'Vale 1 tempo. A figura mais comum.',
+    symbol: 'seminima',
+  },
+  {
+    id: 'colcheia',
+    namePT: 'Colcheia',
+    nameEN: 'Eighth Note',
+    beats: 0.5,
+    description: 'Vale 1/2 tempo. Duas colcheias = 1 tempo.',
+    symbol: 'colcheia',
+  },
+  {
+    id: 'semicolcheia',
+    namePT: 'Semicolcheia',
+    nameEN: 'Sixteenth Note',
+    beats: 0.25,
+    description: 'Vale 1/4 tempo. Quatro = 1 tempo.',
+    symbol: 'semicolcheia',
+  },
+  {
+    id: 'fusa',
+    namePT: 'Fusa',
+    nameEN: 'Thirty-Second Note',
+    beats: 0.125,
+    description: 'Vale 1/8 tempo. Oito = 1 tempo.',
+    symbol: 'fusa',
+  },
+  {
+    id: 'semifusa',
+    namePT: 'Semifusa',
+    nameEN: 'Sixty-Fourth Note',
+    beats: 0.0625,
+    description: 'Vale 1/16 tempo. Muito rápida!',
+    symbol: 'semifusa',
+  },
+];
