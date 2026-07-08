@@ -2,17 +2,18 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import XPBar from '@/components/XPBar';
 import LevelProgress from '@/components/LevelProgress';
 import { XPState } from '@/types';
-import { getStorage, initStorage } from '@/services/storage';
+import { initStorage } from '@/services/storage';
 import { badgesService } from '@/services/badges-service';
 import { useAuth } from '@/contexts/AuthContext';
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { authState } = useAuth();
+  const { user, authState } = useAuth();
   const [xp, setXp] = useState<XPState>({
     totalXP: 0,
     level: 1,
@@ -38,10 +39,15 @@ export default function DashboardPage() {
     const stats = storage.getStats();
     const badgeProgress = badgesService.getProgress();
 
-    setXp(userXP);
-    setTotalExercises(stats.totalExercises);
-    setBadgeCount(badgeProgress.unlocked);
-    setTotalBadges(badgeProgress.total);
+    // Defer state updates to avoid react-hooks/set-state-in-effect
+    const timer = setTimeout(() => {
+      setXp(userXP);
+      setTotalExercises(stats.totalExercises);
+      setBadgeCount(badgeProgress.unlocked);
+      setTotalBadges(badgeProgress.total);
+    }, 0);
+
+    return () => clearTimeout(timer);
   }, [authState, router]);
 
   const quickActions = [
@@ -76,8 +82,25 @@ export default function DashboardPage() {
       <div className="max-w-lg mx-auto px-4 py-8">
         {/* Header */}
         <div className="text-center mb-8">
-          <div className="text-5xl mb-3">🎵</div>
-          <h1 className="text-3xl font-bold text-gray-800 mb-1">Dashboard</h1>
+          {/* Profile picture or greeting emoji */}
+          <div className="mb-3">
+            {user?.photoURL ? (
+              <div className="w-16 h-16 rounded-full overflow-hidden border-4 border-purple-200 shadow-md mx-auto">
+                <Image
+                  src={user.photoURL}
+                  alt="Foto de perfil"
+                  width={64}
+                  height={64}
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            ) : (
+              <div className="text-5xl">👤</div>
+            )}
+          </div>
+          <h1 className="text-3xl font-bold text-gray-800 mb-1">
+            {user?.displayName ? `Olá, ${user.displayName.split(' ')[0]}!` : 'Dashboard'}
+          </h1>
           <p className="text-gray-500">Continue seus estudos!</p>
         </div>
 

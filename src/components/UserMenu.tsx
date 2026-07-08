@@ -34,12 +34,23 @@ export default function UserMenu() {
 
   return (
     <div className="relative group">
-      <button className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-purple-100 text-purple-700 text-xs font-semibold hover:bg-purple-200 transition-all">
-        <span className="text-sm">👤</span>
+      <Link
+        href="/profile"
+        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-purple-100 text-purple-700 text-xs font-semibold hover:bg-purple-200 transition-all"
+      >
+        {user.photoURL ? (
+          <img
+            src={user.photoURL}
+            alt="Foto"
+            className="w-5 h-5 rounded-full object-cover"
+          />
+        ) : (
+          <span className="text-sm">👤</span>
+        )}
         <span className="max-w-[60px] truncate">
           {user.displayName || user.email?.split('@')[0] || 'User'}
         </span>
-      </button>
+      </Link>
 
       {/* Dropdown menu */}
       <div className="absolute right-0 top-full mt-1 w-48 bg-white rounded-xl shadow-lg border border-gray-100 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50">
@@ -50,12 +61,6 @@ export default function UserMenu() {
           <p className="text-xs text-gray-400 truncate">{user.email}</p>
         </div>
         <div className="p-2">
-          <Link
-            href="/profile"
-            className="block w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-purple-50 rounded-lg transition-colors"
-          >
-            👤 Meu Perfil
-          </Link>
           <div className="border-t border-gray-100 my-1" />
           <SoundSettings />
           <div className="border-t border-gray-100 my-1" />

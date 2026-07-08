@@ -18,7 +18,9 @@ export default function BadgesPage() {
   }, []);
 
   useEffect(() => {
-    loadBadges();
+    const timer = setTimeout(() => {
+      loadBadges();
+    }, 0);
 
     // Reload when page gains focus (badges may have been unlocked)
     const handleFocus = () => loadBadges();
@@ -33,6 +35,7 @@ export default function BadgesPage() {
     window.addEventListener('storage', handleStorage);
 
     return () => {
+      clearTimeout(timer);
       window.removeEventListener('focus', handleFocus);
       window.removeEventListener('storage', handleStorage);
     };

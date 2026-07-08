@@ -4,6 +4,7 @@ import React, { useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
+import ProfilePictureUpload from '@/components/ProfilePictureUpload';
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -34,8 +35,9 @@ export default function ProfilePage() {
       try {
         await updateDisplayName(name);
         setMessage({ type: 'success', text: 'Nome atualizado com sucesso!' });
-      } catch (err: any) {
-        setMessage({ type: 'error', text: err?.message || 'Erro ao atualizar. Tente novamente.' });
+      } catch (err: unknown) {
+        const error = err as { message?: string };
+        setMessage({ type: 'error', text: error?.message || 'Erro ao atualizar. Tente novamente.' });
       } finally {
         setSaving(false);
       }
@@ -59,9 +61,14 @@ export default function ProfilePage() {
       <div className="max-w-lg mx-auto px-4 py-8">
         {/* Header */}
         <div className="text-center mb-8">
-          <div className="text-5xl mb-3">👤</div>
           <h1 className="text-3xl font-bold text-gray-800 mb-1">Meu Perfil</h1>
           <p className="text-gray-500">Gerencie suas informações pessoais</p>
+        </div>
+
+        {/* Profile picture card */}
+        <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 mb-6">
+          <h3 className="font-bold text-gray-700 mb-4">📸 Foto do Perfil</h3>
+          <ProfilePictureUpload currentPhotoURL={user.photoURL} />
         </div>
 
         {/* Account info card */}

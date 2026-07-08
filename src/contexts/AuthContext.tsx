@@ -14,6 +14,7 @@ interface AuthContextValue {
   signInWithGoogle: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   updateDisplayName: (displayName: string) => Promise<void>;
+  updatePhotoURL: (file: File) => Promise<{ url: string; path: string }>;
   signOut: () => Promise<void>;
 }
 
@@ -25,6 +26,7 @@ const AuthContext = createContext<AuthContextValue>({
   signInWithGoogle: async () => {},
   resetPassword: async () => {},
   updateDisplayName: async () => {},
+  updatePhotoURL: async () => ({ url: '', path: '' }),
   signOut: async () => {},
 });
 
@@ -86,13 +88,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(currentUser);
   }, []);
 
+  const updatePhotoURL = useCallback(async (file: File) => {
+    const result = await firebaseAuthService.updatePhotoURL(file);
+    // Reload the current user from Firebase to refresh context state
+    const currentUser = firebaseAuthService.getCurrentUser();
+    setUser(currentUser);
+    return result;
+  }, []);
+
   const signOut = useCallback(async () => {
     await firebaseAuthService.signOut();
     // Keep local data intact on sign out
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, authState, signIn, signUp, signInWithGoogle, resetPassword, updateDisplayName, signOut }}>
+    <AuthContext.Provider value={{ user, authState, signIn, signUp, signInWithGoogle, resetPassword, updateDisplayName, updatePhotoURL, signOut }}>
       {children}
     </AuthContext.Provider>
   );

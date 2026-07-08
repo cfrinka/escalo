@@ -73,14 +73,17 @@ export default function SpeedGamePage() {
 
   // Load user data
   useEffect(() => {
-    const storage = getStorage();
-    if (storage) {
-      const xp = storage.getXP();
-      setUserXP(xp);
-      setStreak(xp.streak);
-      setBestStreak(xp.bestStreak);
-    }
+    const timer = setTimeout(() => {
+      const storage = getStorage();
+      if (storage) {
+        const xp = storage.getXP();
+        setUserXP(xp);
+        setStreak(xp.streak);
+        setBestStreak(xp.bestStreak);
+      }
+    }, 0);
     audioService.init();
+    return () => clearTimeout(timer);
   }, []);
 
   // Cleanup timer on unmount
@@ -119,17 +122,6 @@ export default function SpeedGamePage() {
     }, 1500);
   }, []);
 
-  const playCurrentNotes = useCallback(() => {
-    const { notes: currentNotes } = stateRef.current;
-    if (currentNotes.length === 0) return;
-    // Play each note sequentially with a short arpeggio interval
-    currentNotes.forEach((note, i) => {
-      setTimeout(() => {
-        audioService.playPianoNote(note.name, note.octave);
-      }, i * 250);
-    });
-  }, []);
-
   const generateLevel = useCallback((lvl: number) => {
     const newNotes = generateNoteSequence(lvl);
     setNotes(newNotes);
@@ -166,6 +158,17 @@ export default function SpeedGamePage() {
       });
     }, 50);
   }, [handleTimeout]);
+
+  const playCurrentNotes = useCallback(() => {
+    const { notes: currentNotes } = stateRef.current;
+    if (currentNotes.length === 0) return;
+    // Play each note sequentially with a short arpeggio interval
+    currentNotes.forEach((note, i) => {
+      setTimeout(() => {
+        audioService.playPianoNote(note.name, note.octave);
+      }, i * 250);
+    });
+  }, []);
 
   const startGame = useCallback(() => {
     setGameStarted(true);

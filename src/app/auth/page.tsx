@@ -41,8 +41,9 @@ export default function AuthPage() {
           await signUp(email, password, displayName);
         }
         router.push('/');
-      } catch (err: any) {
-        const code = err?.code || '';
+      } catch (err: unknown) {
+        const error = err as { code?: string; message?: string };
+        const code = error?.code || '';
         if (code === 'auth/user-not-found' || code === 'auth/invalid-credential') {
           setError('Email ou senha inválidos.');
         } else if (code === 'auth/email-already-in-use') {
@@ -71,8 +72,9 @@ export default function AuthPage() {
       try {
         await resetPassword(email);
         setResetSent(true);
-      } catch (err: any) {
-        const code = err?.code || '';
+      } catch (err: unknown) {
+        const error = err as { code?: string; message?: string };
+        const code = error?.code || '';
         if (code === 'auth/user-not-found') {
           setError('Nenhuma conta encontrada com este email.');
         } else if (code === 'auth/invalid-email') {
@@ -93,14 +95,28 @@ export default function AuthPage() {
     try {
       await signInWithGoogle();
       router.push('/');
-    } catch (err: any) {
-      const code = err?.code || '';
+    } catch (err: unknown) {
+      // Log full error to console for debugging
+      console.error('Google sign-in error:', err);
+
+      const error = err as { code?: string; message?: string };
+      const code = error?.code || '';
+      const message = error?.message || '';
+
       if (code === 'auth/popup-closed-by-user') return;
       if (code === 'auth/cancelled-popup-request') return;
       if (code === 'auth/popup-blocked') {
         setError('Popup bloqueado. Permita popups para este site.');
+      } else if (code === 'auth/operation-not-allowed') {
+        setError('Google não ativado. Ative o Google no Firebase Console > Authentication > Sign-in method.');
+      } else if (code === 'auth/unauthorized-domain') {
+        setError('Domínio não autorizado. Adicione este domínio no Firebase Console > Authentication > Settings.');
+      } else if (code === 'auth/credential-already-in-use' || code === 'auth/account-exists-with-different-credential') {
+        setError('Este email já está vinculado a outro método de login.');
+      } else if (message.includes('Firebase Auth not available')) {
+        setError('Firebase Auth não disponível. Verifique as variáveis de ambiente.');
       } else {
-        setError('Erro ao entrar com Google. Tente novamente.');
+        setError(`Erro ao entrar com Google: ${message}`);
       }
     } finally {
       setLoading(false);

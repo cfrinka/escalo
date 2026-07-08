@@ -12,6 +12,11 @@ import {
   updateProfile,
 } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
+import {
+  uploadProfilePicture,
+  deleteProfilePicture,
+  type UploadResult,
+} from './upload-service';
 
 export type AuthState = 'loading' | 'authenticated' | 'unauthenticated';
 
@@ -74,6 +79,43 @@ class FirebaseAuthService {
     await updateProfile(user, { displayName });
     // Reload to propagate changes
     await user.reload();
+  }
+
+  /**
+   * Update the current user's profile picture.
+   * Uploads the file to Firebase Storage, then updates the Auth profile.
+   * If the user already has a photoURL pointing to our storage, the old file
+   * is deleted to keep things clean.
+   */
+  async updatePhotoURL(file: File): Promise<UploadResult> {
+    if (!auth) throw new Error('Firebase Auth not available');
+    const user = auth.currentUser;
+    if (!user) throw new Error('No authenticated user');
+
+    // Delete old photo if it was stored in our bucket
+    const oldPhotoURL = user.photoURL;
+    if (oldPhotoURL && oldPhotoURL.includes('firebasestorage')) {
+      // Extract the file path from the URL to delete it
+      try {
+        const decodedUrl = decodeURIComponent(oldPhotoURL);
+        const match = decodedUrl.match(/\/o\/(.+?)\?/);
+        if (match) {
+          const oldPath = decodeURIComponent(match[1]);
+          await deleteProfilePicture(oldPath);
+        }
+      } catch {
+        // Non-critical: if we can't delete the old one, just continue
+      }
+    }
+
+    // Upload new photo
+    const result = await uploadProfilePicture(user.uid, file);
+
+    // Update Auth profile
+    await updateProfile(user, { photoURL: result.url });
+    await user.reload();
+
+    return result;
   }
 
   /**

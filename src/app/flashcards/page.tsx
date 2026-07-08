@@ -5,7 +5,6 @@ import FlashCard, { FlashCardFace } from '@/components/FlashCard';
 import MusicStaff from '@/components/MusicStaff';
 import RhythmSymbol from '@/components/RhythmSymbol';
 import { RHYTHM_NOTES } from '@/lib/rhythm-data';
-import { FlashcardDeckType } from '@/types';
 import { NOTE_IDS, getNoteFromId } from '@/lib/music-theory';
 import { getStorage } from '@/services/storage';
 import { badgesService } from '@/services/badges-service';
@@ -20,47 +19,55 @@ export default function FlashcardsPage() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [knownCards, setKnownCards] = useState<Set<string>>(new Set());
   const [favoriteCards, setFavoriteCards] = useState<Set<string>>(new Set());
-  const [shuffledCards, setShuffledCards] = useState<(string | number)[]>([]);
-
-  // Initialize data
+  const [shuffledCards, setShuffledCards] = useState<string[]>([]);  // Initialize data
   useEffect(() => {
-    const storage = getStorage();
-    if (!storage) return;
-    
-    const favorites = storage.getFavoriteCards();
-    setFavoriteCards(new Set(favorites));
-    
-    const progress = storage.getFlashcardProgress();
-    const known = new Set(
-      progress.filter(p => p.known).map(p => `${p.deckId}-${p.cardId}`)
-    );
-    setKnownCards(known);
+    const timer = setTimeout(() => {
+      const storage = getStorage();
+      if (!storage) return;
+
+      const favorites = storage.getFavoriteCards();
+      setFavoriteCards(new Set(favorites));
+
+      const progress = storage.getFlashcardProgress();
+      const known = new Set(
+        progress.filter(p => p.known).map(p => `${p.deckId}-${p.cardId}`)
+      );
+      setKnownCards(known);
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   // Get cards for current deck
-  const getRhythmCards = useCallback(() => {
+  const getRhythmCards = useCallback((): string[] => {
     return RHYTHM_NOTES.map(n => n.id);
   }, []);
 
-  const getNoteCards = useCallback(() => {
+  const getNoteCards = useCallback((): string[] => {
     return NOTE_IDS;
   }, []);
 
   // Initialize shuffled cards when deck is selected
   useEffect(() => {
-    if (selectedDeck === 'rhythm') {
-      setShuffledCards(shuffle(getRhythmCards()));
-      setCurrentIndex(0);
-    } else if (selectedDeck === 'notes') {
-      setShuffledCards(shuffle(getNoteCards()));
-      setCurrentIndex(0);
-    }
+    const timer = setTimeout(() => {
+      if (selectedDeck === 'rhythm') {
+        setShuffledCards(shuffle(getRhythmCards()));
+        setCurrentIndex(0);
+      } else if (selectedDeck === 'notes') {
+        setShuffledCards(shuffle(getNoteCards()));
+        setCurrentIndex(0);
+      } else {
+        setShuffledCards([]);
+      }
+    }, 0);
+    return () => clearTimeout(timer);
   }, [selectedDeck, getRhythmCards, getNoteCards]);
 
   const currentCardId = shuffledCards[currentIndex];
 
-  const getRhythmCardFace = (noteId: string): FlashCardFace => {
-    const note = RHYTHM_NOTES.find(n => n.id === noteId)!;
+  const getRhythmCardFace = (noteId: string): FlashCardFace | null => {
+    const note = RHYTHM_NOTES.find(n => n.id === noteId);
+    if (!note) return null;
+
     return {
       front: (
         <div className="flex flex-col items-center gap-4">
@@ -75,7 +82,7 @@ export default function FlashcardsPage() {
           <p className="text-gray-600">{note.description}</p>
           <div className="mt-2 px-4 py-2 bg-purple-100 rounded-lg">
             <span className="text-purple-700 font-bold">
-              {note.beats >= 1 
+              {note.beats >= 1
                 ? `Vale ${note.beats} ${note.beats === 1 ? 'tempo' : 'tempos'}`
                 : `Vale ${note.beats * 2}/2 tempo`
               }
@@ -86,8 +93,14 @@ export default function FlashcardsPage() {
     };
   };
 
-  const getNoteCardFace = (noteId: string): FlashCardFace => {
-    const note = getNoteFromId(noteId);
+  const getNoteCardFace = (noteId: string): FlashCardFace | null => {
+    let note;
+    try {
+      note = getNoteFromId(noteId);
+    } catch {
+      return null;
+    }
+
     return {
       front: (
         <div className="flex flex-col items-center gap-3">
@@ -109,11 +122,11 @@ export default function FlashcardsPage() {
 
   const getCurrentCard = (): FlashCardFace | null => {
     if (currentCardId === undefined) return null;
-    
+
     if (selectedDeck === 'rhythm') {
-      return getRhythmCardFace(currentCardId as string);
+      return getRhythmCardFace(currentCardId);
     } else if (selectedDeck === 'notes') {
-      return getNoteCardFace(currentCardId as string);
+      return getNoteCardFace(currentCardId);
     }
     return null;
   };
@@ -142,14 +155,14 @@ export default function FlashcardsPage() {
 
     const deckKey = `${selectedDeck}-${currentCardId}`;
     const newKnown = new Set(knownCards);
-    
+
     if (newKnown.has(deckKey)) {
       newKnown.delete(deckKey);
     } else {
       newKnown.add(deckKey);
       storage.updateFlashcardProgress({
         deckId: selectedDeck!,
-        cardId: currentCardId as string,
+        cardId: currentCardId,
         known: true,
         favorite: favoriteCards.has(deckKey),
         timesReviewed: 1,
@@ -163,7 +176,7 @@ export default function FlashcardsPage() {
         }
       }
     }
-    
+
     setKnownCards(newKnown);
   };
 
@@ -174,13 +187,13 @@ export default function FlashcardsPage() {
 
     const deckKey = `${selectedDeck}-${currentCardId}`;
     const newFavorites = new Set(favoriteCards);
-    
+
     if (newFavorites.has(deckKey)) {
       newFavorites.delete(deckKey);
     } else {
       newFavorites.add(deckKey);
     }
-    
+
     setFavoriteCards(newFavorites);
     storage.toggleFavoriteCard(deckKey);
   };

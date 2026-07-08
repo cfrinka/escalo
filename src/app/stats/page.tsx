@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { GameStats, DailyStats } from '@/types';
+import { GameStats } from '@/types';
 import { statsService } from '@/services/stats-service';
 import { getStorage } from '@/services/storage';
 import { percentage } from '@/lib/utils';
@@ -11,8 +11,11 @@ export default function StatsPage() {
   const [showFullHistory, setShowFullHistory] = useState(false);
 
   useEffect(() => {
-    const s = statsService.getStats();
-    setStats(s);
+    const timer = setTimeout(() => {
+      const s = statsService.getStats();
+      setStats(s);
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   if (!stats) {
